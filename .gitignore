@@ -1,0 +1,13 @@
+# Ignore node_modules if ever needed
+node_modules/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+
+# Logs
+*.log

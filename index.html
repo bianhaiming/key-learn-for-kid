@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>字母数字学习游戏 - 儿童互动学习</title>
+    <meta name="description" content="一个有趣的互动游戏,帮助孩子学习字母和数字,配有语音朗读和激励反馈">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;900&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+    <div class="container">
+        <!-- 顶部标题和设置 -->
+        <header class="game-header">
+            <h1 class="game-title">🎓 字母数字学习乐园</h1>
+            <div class="settings-panel">
+                <div class="mode-selector">
+                    <button class="mode-btn active" data-mode="letters" id="lettersBtn">
+                        🔤 大写
+                    </button>
+                    <button class="mode-btn" data-mode="lowercase" id="lowercaseBtn">
+                        🔡 小写
+                    </button>
+                    <button class="mode-btn" data-mode="numbers" id="numbersBtn">
+                        🔢 数字
+                    </button>
+                    <button class="mode-btn" data-mode="mixed" id="mixedBtn">
+                        🎯 混合
+                    </button>
+                    <button class="mode-btn" data-mode="spelling" id="spellingBtn">
+                        📖 拼写
+                    </button>
+                </div>
+                <div class="audio-controls">
+                    <button class="control-btn" id="soundToggle" title="音效开关">
+                        🔊
+                    </button>
+                    <button class="control-btn" id="speedControl" title="语速调节">
+                        🐢
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 主游戏区域 -->
+        <main class="game-area">
+            <!-- 显示区域 -->
+            <div class="display-card">
+                <div class="character-display" id="characterDisplay">
+                    <span class="character" id="currentCharacter">A</span>
+                    <div id="hintBadge" class="hint-badge">A</div>
+                    <svg id="writingSvg" viewBox="0 0 100 100" class="writing-svg">
+                        <!-- 笔画将由 JS 动态注入 -->
+                    </svg>
+                </div>
+                <button class="speak-btn" id="speakBtn" title="再听一次">
+                    🔊 再听一次
+                </button>
+            </div>
+
+            <!-- 反馈区域 -->
+            <div class="feedback-area" id="feedbackArea">
+                <p class="feedback-text" id="feedbackText">按键盘上的字母或数字键</p>
+            </div>
+
+            <!-- 进度和得分 -->
+            <div class="stats-panel">
+                <div class="stat-item">
+                    <span class="stat-icon">⭐</span>
+                    <span class="stat-label">得分</span>
+                    <span class="stat-value" id="scoreValue">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-icon">🔥</span>
+                    <span class="stat-label">连击</span>
+                    <span class="stat-value" id="streakValue">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-icon">🎯</span>
+                    <span class="stat-label">正确率</span>
+                    <span class="stat-value" id="accuracyValue">100%</span>
+                </div>
+            </div>
+
+            <!-- 星星收集区 -->
+            <div class="stars-container" id="starsContainer">
+                <div class="star-slot"></div>
+                <div class="star-slot"></div>
+                <div class="star-slot"></div>
+                <div class="star-slot"></div>
+                <div class="star-slot"></div>
+                <div class="star-slot"></div>
+                <div class="star-slot"></div>
+                <div class="star-slot"></div>
+                <div class="star-slot"></div>
+                <div class="star-slot"></div>
+            </div>
+        </main>
+
+        <!-- 成就提示 -->
+        <div class="achievement-popup" id="achievementPopup">
+            <div class="achievement-content">
+                <span class="achievement-icon">🏆</span>
+                <p class="achievement-text" id="achievementText"></p>
+            </div>
+        </div>
+
+        <!-- 粒子效果容器 -->
+        <div class="particles-container" id="particlesContainer"></div>
+    </div>
+
+    <!-- 欢迎提示 -->
+    <div class="welcome-overlay" id="welcomeOverlay">
+        <div class="welcome-card">
+            <h2>🎉 欢迎来到学习乐园!</h2>
+            <p>按键盘上的字母或数字键来回答</p>
+            <p class="welcome-hint">💡 游戏会朗读字母和数字,仔细听哦!</p>
+            <button class="start-btn" id="startBtn">开始游戏 🚀</button>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+
+</html>
