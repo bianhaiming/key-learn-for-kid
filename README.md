@@ -3,7 +3,7 @@
 > 一个适合 4-8 岁儿童的互动学习游戏，让学习字母、数字变得有趣！
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Web Game](https://img.shields.io/badge/platform-Web-brightgreen.svg)](https://github.com/yourusername/key-learn-for-kid)
+[![Web Game](https://img.shields.io/badge/platform-Web-brightgreen.svg)](https://github.com/bianhaiming/key-learn-for-kid)
 [![Age](https://img.shields.io/badge/age-4--8%20years-orange.svg)](README.md)
 
 ![游戏预览](https://via.placeholder.com/800x400/74b9ff/ffffff?text=Key+Learn+For+Kids)
@@ -58,7 +58,7 @@
 
 > 没有代码基础？直接访问在线版本即可！
 
-**在线地址**：[点击这里开始学习](https://yourusername.github.io/key-learn-for-kid/)
+**在线地址**：[点击这里开始学习](https://bianhaiming.github.io/key-learn-for-kid/)
 
 （部署后替换为实际 GitHub Pages 地址）
 
@@ -483,15 +483,15 @@ SOFTWARE.
 
 如果这个项目对你有帮助，请给一个 ⭐ Star：
 
-[![Star History Chart](https://api.star-history.com/svg?repos=yourusername/key-learn-for-kid&type=Date)](https://star-history.com/#yourusername/key-learn-for-kid&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=bianhaiming/key-learn-for-kid&type=Date)](https://star-history.com/#bianhaiming/key-learn-for-kid&Date)
 
 ---
 
 ## 📞 联系方式
 
-- **问题反馈**：[GitHub Issues](https://github.com/yourusername/key-learn-for-kid/issues)
-- **功能建议**：[GitHub Discussions](https://github.com/yourusername/key-learn-for-kid/discussions)
-- **邮箱联系**：your.email@example.com
+- **问题反馈**：[GitHub Issues](https://github.com/bianhaiming/key-learn-for-kid/issues)
+- **功能建议**：[GitHub Discussions](https://github.com/bianhaiming/key-learn-for-kid/discussions)
+- **邮箱联系**：bianhaiming@example.com
 
 ---
 
