@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>字母数字学习游戏 - 儿童互动学习</title>
     <meta name="description" content="一个有趣的互动游戏,帮助孩子学习字母和数字,配有语音朗读和激励反馈">
     <link rel="stylesheet" href="styles.css">
@@ -33,6 +33,9 @@
                     <button class="mode-btn" data-mode="mixed" id="mixedBtn">
                         🎯 混合
                     </button>
+                    <button class="mode-btn" data-mode="shapeMismatch" id="shapeMismatchBtn">
+                        🔀 形状差异
+                    </button>
                     <button class="mode-btn" data-mode="spelling" id="spellingBtn">
                         📖 拼写
                     </button>
@@ -44,31 +47,18 @@
                     <button class="control-btn" id="speedControl" title="语速调节">
                         🐢
                     </button>
+                    <button class="control-btn" id="keyboardToggle" title="键盘提示">
+                        ⌨️
+                    </button>
+                    <button class="control-btn" id="spellingModeToggle" title="显示/隐藏单词" style="display: none;">
+                        👁️
+                    </button>
                 </div>
             </div>
         </header>
 
         <!-- 主游戏区域 -->
         <main class="game-area">
-            <!-- 显示区域 -->
-            <div class="display-card">
-                <div class="character-display" id="characterDisplay">
-                    <span class="character" id="currentCharacter">A</span>
-                    <div id="hintBadge" class="hint-badge">A</div>
-                    <svg id="writingSvg" viewBox="0 0 100 100" class="writing-svg">
-                        <!-- 笔画将由 JS 动态注入 -->
-                    </svg>
-                </div>
-                <button class="speak-btn" id="speakBtn" title="再听一次">
-                    🔊 再听一次
-                </button>
-            </div>
-
-            <!-- 反馈区域 -->
-            <div class="feedback-area" id="feedbackArea">
-                <p class="feedback-text" id="feedbackText">按键盘上的字母或数字键</p>
-            </div>
-
             <!-- 进度和得分 -->
             <div class="stats-panel">
                 <div class="stat-item">
@@ -101,26 +91,135 @@
                 <div class="star-slot"></div>
                 <div class="star-slot"></div>
             </div>
+
+            <!-- 显示区域 -->
+            <div class="display-card">
+                <div class="character-display" id="characterDisplay" role="img" aria-live="polite" aria-atomic="true">
+                    <span class="character" id="currentCharacter">A</span>
+                    <div id="hintBadge" class="hint-badge">A</div>
+                    <svg id="writingSvg" viewBox="-10 -10 120 120" class="writing-svg" aria-hidden="true">
+                    </svg>
+                </div>
+                <button class="speak-btn" id="speakBtn" title="再听一次" aria-label="重新播放发音">
+                    🔊 再听一次
+                </button>
+            </div>
+
+            <!-- 反馈区域 -->
+            <div class="feedback-area" id="feedbackArea" role="status" aria-live="polite">
+                <p class="feedback-text" id="feedbackText">按键盘上的字母或数字键</p>
+            </div>
+
+            <!-- Mac 风格键盘 -->
+            <div class="keyboard-hint mac-keyboard" id="keyboardHint">
+                <!-- 数字行 -->
+                <div class="mac-row number-row">
+                    <div class="mac-key key-backtick" data-key="`">`</div>
+                    <div class="mac-key" data-key="1">1</div>
+                    <div class="mac-key" data-key="2">2</div>
+                    <div class="mac-key" data-key="3">3</div>
+                    <div class="mac-key" data-key="4">4</div>
+                    <div class="mac-key" data-key="5">5</div>
+                    <div class="mac-key" data-key="6">6</div>
+                    <div class="mac-key" data-key="7">7</div>
+                    <div class="mac-key" data-key="8">8</div>
+                    <div class="mac-key" data-key="9">9</div>
+                    <div class="mac-key" data-key="0">0</div>
+                    <div class="mac-key key-dash" data-key="-">-</div>
+                    <div class="mac-key key-equals" data-key="=">=</div>
+                </div>
+
+                <!-- 第一行 QWERTY -->
+                <div class="mac-row">
+                    <div class="mac-key key-tab" data-key="tab">Tab</div>
+                    <div class="mac-key" data-key="q">Q</div>
+                    <div class="mac-key" data-key="w">W</div>
+                    <div class="mac-key" data-key="e">E</div>
+                    <div class="mac-key" data-key="r">R</div>
+                    <div class="mac-key" data-key="t">T</div>
+                    <div class="mac-key" data-key="y">Y</div>
+                    <div class="mac-key" data-key="u">U</div>
+                    <div class="mac-key" data-key="i">I</div>
+                    <div class="mac-key" data-key="o">O</div>
+                    <div class="mac-key" data-key="p">P</div>
+                    <div class="mac-key key-bracket" data-key="[">[</div>
+                    <div class="mac-key key-bracket" data-key="]">]</div>
+                    <div class="mac-key key-backslash" data-key="\">\</div>
+                </div>
+
+                <!-- 第二行 ASDFGHJKL -->
+                <div class="mac-row">
+                    <div class="mac-key key-capslock" data-key="capslock">caps lock</div>
+                    <div class="mac-key" data-key="a">A</div>
+                    <div class="mac-key" data-key="s">S</div>
+                    <div class="mac-key" data-key="d">D</div>
+                    <div class="mac-key" data-key="f">F</div>
+                    <div class="mac-key" data-key="g">G</div>
+                    <div class="mac-key" data-key="h">H</div>
+                    <div class="mac-key" data-key="j">J</div>
+                    <div class="mac-key" data-key="k">K</div>
+                    <div class="mac-key" data-key="l">L</div>
+                    <div class="mac-key key-semicolon" data-key=";">;</div>
+                    <div class="mac-key key-quote" data-key="'">'</div>
+                    <div class="mac-key key-return" data-key="return">return</div>
+                </div>
+
+                <!-- 第三行 ZXCVBNM -->
+                <div class="mac-row">
+                    <div class="mac-key key-shift" data-key="shift">shift</div>
+                    <div class="mac-key" data-key="z">Z</div>
+                    <div class="mac-key" data-key="x">X</div>
+                    <div class="mac-key" data-key="c">C</div>
+                    <div class="mac-key" data-key="v">V</div>
+                    <div class="mac-key" data-key="b">B</div>
+                    <div class="mac-key" data-key="n">N</div>
+                    <div class="mac-key" data-key="m">M</div>
+                    <div class="mac-key key-comma" data-key=",">,</div>
+                    <div class="mac-key key-period" data-key=".">.</div>
+                    <div class="mac-key key-slash" data-key="/">/</div>
+                    <div class="mac-key key-shift-right" data-key="shift">shift</div>
+                </div>
+
+                <!-- 空格键行 -->
+                <div class="mac-row space-row">
+                    <div class="mac-key key-fn">fn</div>
+                    <div class="mac-key key-control">control</div>
+                    <div class="mac-key key-option">option</div>
+                    <div class="mac-key key-command">⌘</div>
+                    <div class="mac-key key-space" data-key=" "></div>
+                    <div class="mac-key key-command">⌘</div>
+                    <div class="mac-key key-option">option</div>
+                    <div class="mac-key key-state" id="capsLockState">
+                        <span class="state-dot"></span>
+                    </div>
+                </div>
+
+                <!-- Mac 风格状态指示器 -->
+                <div class="mac-status-indicator" id="shiftIndicator">
+                    <span class="mac-indicator-dot"></span>
+                    <span class="mac-indicator-label">⇧ Shift</span>
+                </div>
+            </div>
         </main>
 
         <!-- 成就提示 -->
-        <div class="achievement-popup" id="achievementPopup">
+        <div class="achievement-popup" id="achievementPopup" role="alertdialog" aria-labelledby="achievementText">
             <div class="achievement-content">
-                <span class="achievement-icon">🏆</span>
+                <span class="achievement-icon" aria-hidden="true">🏆</span>
                 <p class="achievement-text" id="achievementText"></p>
             </div>
         </div>
 
         <!-- 粒子效果容器 -->
-        <div class="particles-container" id="particlesContainer"></div>
+        <div class="particles-container" id="particlesContainer" aria-hidden="true"></div>
     </div>
 
     <!-- 欢迎提示 -->
-    <div class="welcome-overlay" id="welcomeOverlay">
+    <div class="welcome-overlay" id="welcomeOverlay" role="dialog" aria-labelledby="welcomeTitle" aria-modal="true">
         <div class="welcome-card">
-            <h2>🎉 欢迎来到学习乐园!</h2>
+            <h2 id="welcomeTitle">🎉 欢迎来到学习乐园!</h2>
             <p>按键盘上的字母或数字键来回答</p>
-            <p class="welcome-hint">💡 游戏会朗读字母和数字,仔细听哦!</p>
+            <p class="welcome-hint">💡 游戏会朗读字母和数字，拼写模式可以看图学单词哦!</p>
             <button class="start-btn" id="startBtn">开始游戏 🚀</button>
         </div>
     </div>
