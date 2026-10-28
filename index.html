@@ -21,22 +21,22 @@
             <h1 class="game-title">🎓 字母数字学习乐园</h1>
             <div class="settings-panel">
                 <div class="mode-selector">
-                    <button class="mode-btn active" data-mode="letters" id="lettersBtn">
-                        🔤 大写
-                    </button>
-                    <button class="mode-btn" data-mode="lowercase" id="lowercaseBtn">
+                    <button class="mode-btn active" data-mode="lowercase" id="lowercaseBtn" aria-pressed="true">
                         🔡 小写
                     </button>
-                    <button class="mode-btn" data-mode="numbers" id="numbersBtn">
+                    <button class="mode-btn" data-mode="letters" id="lettersBtn" aria-pressed="false">
+                        🔤 大写
+                    </button>
+                    <button class="mode-btn" data-mode="numbers" id="numbersBtn" aria-pressed="false">
                         🔢 数字
                     </button>
-                    <button class="mode-btn" data-mode="mixed" id="mixedBtn">
+                    <button class="mode-btn" data-mode="mixed" id="mixedBtn" aria-pressed="false">
                         🎯 混合
                     </button>
-                    <button class="mode-btn" data-mode="shapeMismatch" id="shapeMismatchBtn">
+                    <button class="mode-btn" data-mode="shapeMismatch" id="shapeMismatchBtn" aria-pressed="false">
                         🔀 形状差异
                     </button>
-                    <button class="mode-btn" data-mode="spelling" id="spellingBtn">
+                    <button class="mode-btn" data-mode="spelling" id="spellingBtn" aria-pressed="false">
                         📖 拼写
                     </button>
                 </div>
@@ -77,7 +77,7 @@
                 <div class="stat-item">
                     <span class="stat-icon">🎯</span>
                     <span class="stat-label">正确率</span>
-                    <span class="stat-value" id="accuracyValue">100%</span>
+                    <span class="stat-value" id="accuracyValue">—</span>
                 </div>
             </div>
 

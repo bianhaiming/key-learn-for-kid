@@ -3,8 +3,9 @@ const CONFIG = {
     letters: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),
     numbers: '0123456789'.split(''),
     modes: {
-        letters: { name: '大写字母', items: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('') },
+        // 先学小写：儿童接触的绘本与环境文字绝大多数是小写
         lowercase: { name: '小写字母', items: 'abcdefghijklmnopqrstuvwxyz'.split('') },
+        letters: { name: '大写字母', items: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('') },
         numbers: { name: '数字', items: '0123456789'.split('') },
         mixed: { name: '混合', items: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'.split('') },
         shapeMismatch: {
@@ -442,7 +443,8 @@ const CONFIG = {
 // ===== 游戏状态 =====
 class GameState {
     constructor() {
-        this.currentMode = 'letters';
+        // 先学小写：儿童接触的绘本与环境文字绝大多数是小写
+        this.currentMode = 'lowercase';
         this.currentCharacter = '';
         this.score = 0;
         this.streak = 0;
@@ -469,8 +471,9 @@ class GameState {
     }
 
     get accuracy() {
+        // 还没作答时不要显示 100%，否则按错键返回的“只提示不判题”看起来像满分
         return this.totalAttempts === 0
-            ? 100
+            ? null
             : Math.round((this.correctAttempts / this.totalAttempts) * 100);
     }
 
@@ -934,6 +937,7 @@ class UIManager {
             phonicsHint: document.getElementById('phonicsHint')
         };
         this.writingTimer = null;
+        this.hintTimer = null;
     }
 
     clearWritingAnimation() {
@@ -988,7 +992,7 @@ class UIManager {
         this.clearWritingAnimation();
 
         // 拼写模式不需要大小写提示徽章
-        this.elements.hintBadge.classList.remove('show');
+        this.hideHint();
         this.updatePhonicsHint('');
 
         // 获取单词数据
@@ -1108,14 +1112,34 @@ class UIManager {
         el.classList.add('show');
     }
 
-    updateHint(char) {
-        const isLower = char.length === 1 && char >= 'a' && char <= 'z';
-        if (isLower) {
-            this.elements.hintBadge.textContent = char.toUpperCase();
-            this.elements.hintBadge.classList.add('show');
+    updateHint(char, delay = 0) {
+        this.hideHint();
+
+        const showHint = () => {
+            this.hintTimer = null;
+            const isLower = char.length === 1 && char >= 'a' && char <= 'z';
+            if (isLower) {
+                this.elements.hintBadge.textContent = char.toUpperCase();
+                this.elements.hintBadge.classList.add('show');
+            } else {
+                this.elements.hintBadge.classList.remove('show');
+            }
+        };
+
+        // 分阶段呈现：先只显示目标字符，等笔画动画结束后再出现大小写对照提示
+        if (delay > 0) {
+            this.hintTimer = setTimeout(showHint, delay);
         } else {
-            this.elements.hintBadge.classList.remove('show');
+            showHint();
         }
+    }
+
+    hideHint() {
+        if (this.hintTimer) {
+            clearTimeout(this.hintTimer);
+            this.hintTimer = null;
+        }
+        this.elements.hintBadge.classList.remove('show');
     }
 
     updateMismatchDisplay(pair, isUppercaseTarget) {
@@ -1124,7 +1148,7 @@ class UIManager {
         this.clearWritingAnimation();
 
         // 隐藏提示徽章 - 形状差异模式不需要它
-        this.elements.hintBadge.classList.remove('show');
+        this.hideHint();
         this.updatePhonicsHint('');
 
         let container = this.elements.characterDisplay.querySelector('.mismatch-container');
@@ -1215,7 +1239,8 @@ class UIManager {
     updateStats(state) {
         this.elements.scoreValue.textContent = state.score;
         this.elements.streakValue.textContent = state.streak;
-        this.elements.accuracyValue.textContent = `${state.accuracy}%`;
+        this.elements.accuracyValue.textContent =
+            state.accuracy === null ? '—' : `${state.accuracy}%`;
     }
 
     updateStars(count) {
@@ -1326,6 +1351,11 @@ class Game {
         this.mastery = new MasteryTracker();
         this.shiftPressed = false;
         this.capsLockOn = false;
+        this.gameStarted = false;
+        this.answered = false;              // 答对后锁定到下一题，防止重复计分
+        this.nextCharacterTimer = null;     // 答对后自动跳下一题的定时器
+        this.incorrectSpeakTimer = null;    // 答错后重读当前字符的定时器
+        this.lowercaseReminderShown = false; // 每个 Shift/CapsLock “episode”只提醒一次
         this.cachedElements = {
             soundToggle: null,
             speedControl: null,
@@ -1349,6 +1379,11 @@ class Game {
         this.loadVoices();
         this.setupTouchEvents();
         this.setupOrientationDetection();
+
+        // 启动时就按当前默认模式同步按钮与键盘字母，避免 HTML 初始态和逻辑态不一致
+        this.syncModeButtons();
+        this.updateKeyboardLetters();
+        this.ui.updateStats(this.state);
 
         console.log('Game initialized', {
             hasStartBtn: !!this.cachedElements.startBtn,
@@ -1382,7 +1417,9 @@ class Game {
     setupEventListeners() {
         document.querySelectorAll('.mode-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
-                this.changeMode(e.target.dataset.mode);
+                this.changeMode(e.currentTarget.dataset.mode);
+                // 鼠标点击后移走焦点，避免之后按 Space/Enter 又把按钮“点”一次
+                if (e.detail > 0) e.currentTarget.blur();
             });
         });
 
@@ -1428,7 +1465,11 @@ class Game {
 
         const startBtn = this.cachedElements.startBtn || document.getElementById('startBtn');
         if (startBtn) {
-            startBtn.addEventListener('click', () => this.startGame());
+            startBtn.addEventListener('click', (e) => {
+                this.startGame();
+                // 开始后按钮仍在 DOM 里，主动失焦，防止 Space 再次触发开始
+                e.currentTarget.blur();
+            });
             console.log('Start button event listener added');
         } else {
             console.error('Start button not found!');
@@ -1463,8 +1504,14 @@ class Game {
                     return;
                 }
 
+                // 屏幕键盘也要模拟 CapsLock 与 Shift 的 XOR 关系，否则大写模式永远打不出大写
+                const isLetterKey = /^[a-z]$/.test(keyChar);
+                const producedKey = isLetterKey && (this.shiftPressed !== this.capsLockOn)
+                    ? keyChar.toUpperCase()
+                    : keyChar;
+
                 this.handleKeyPress({
-                    key: keyChar,
+                    key: producedKey,
                     shiftKey: this.shiftPressed || false,
                     preventDefault: () => {}
                 });
@@ -1534,6 +1581,9 @@ class Game {
             }
             this.clearKeyHighlights();
         }
+
+        // 显示/隐藏时都按当前 Shift/CapsLock 状态刷新键帽大小写
+        this.updateKeyboardLetters();
     }
 
     startGame() {
@@ -1547,23 +1597,26 @@ class Game {
         }
 
         this.audio.initAudioContext();
+        this.gameStarted = true;
+        this.lowercaseReminderShown = false;
         this.nextCharacter();
 
         console.log('Game started, current mode:', this.state.currentMode);
     }
 
+    // 按钮高亮和 aria-pressed 都从 state.currentMode 推导，避免默认值/UI 两处漂移
+    syncModeButtons() {
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            const isActive = btn.dataset.mode === this.state.currentMode;
+            btn.classList.toggle('active', isActive);
+            btn.setAttribute('aria-pressed', String(isActive));
+        });
+    }
+
     changeMode(mode) {
         this.state.currentMode = mode;
-
-        document.querySelectorAll('.mode-btn').forEach(btn => {
-            btn.classList.remove('active');
-            btn.setAttribute('aria-pressed', 'false');
-        });
-        const activeBtn = document.querySelector(`[data-mode="${mode}"]`);
-        if (activeBtn) {
-            activeBtn.classList.add('active');
-            activeBtn.setAttribute('aria-pressed', 'true');
-        }
+        this.lowercaseReminderShown = false;
+        this.syncModeButtons();
 
         const spellingToggle = this.cachedElements.spellingModeToggle;
         if (mode === 'spelling') {
@@ -1621,6 +1674,17 @@ class Game {
     }
 
     nextCharacter() {
+        // 清掉上一题遗留的定时器，避免切模式或连续答题时跳过多题
+        if (this.nextCharacterTimer) {
+            clearTimeout(this.nextCharacterTimer);
+            this.nextCharacterTimer = null;
+        }
+        if (this.incorrectSpeakTimer) {
+            clearTimeout(this.incorrectSpeakTimer);
+            this.incorrectSpeakTimer = null;
+        }
+        this.answered = false;
+
         if (this.state.currentMode !== 'spelling' && this.spelling.isActive) {
             this.spelling.cleanup();
         }
@@ -1655,7 +1719,11 @@ class Game {
         this.state.currentCharacter = this.mastery.pickItem(items, keyOf) || items[0];
 
         this.ui.updateCharacter(this.state.currentCharacter);
-        this.ui.updateHint(this.state.currentCharacter);
+
+        // 等笔画动画播完再显示大小写对照，避免目标字符和提示同时出现造成干扰
+        const strokeCount = (CONFIG.strokeData[this.state.currentCharacter] || []).length;
+        const hintDelay = strokeCount > 0 ? 800 + strokeCount * 1000 + 800 : 2600;
+        this.ui.updateHint(this.state.currentCharacter, hintDelay);
 
         // 高亮键盘提示
         this.highlightKey(this.state.currentCharacter);
@@ -1699,6 +1767,11 @@ class Game {
             return;
         }
 
+        // 长按会重复触发 keydown，一次答题只处理第一次
+        if (e.repeat) {
+            return;
+        }
+
         const input = e.key;
 
         // 以浏览器真实的修饰键状态为准，避免自行取反导致状态漂移
@@ -1720,21 +1793,47 @@ class Game {
             return;
         }
 
+        // 焦点在按钮/表单控件上时把 Space 留给浏览器，避免一边判题一边触发按钮
+        const target = e.target;
+        if (input === ' ' && target && target.closest &&
+            target.closest('button, a[href], input, select, textarea, [contenteditable="true"]')) {
+            return;
+        }
+
+        if (!this.gameStarted) {
+            return;
+        }
+
         if (this.state.currentMode === 'spelling') {
             this.spelling.handleInput(input);
             return;
         }
 
-        const isUppercaseMode = this.state.currentMode === 'letters' ||
-                               (this.state.currentMode === 'shapeMismatch' && this.state.isUppercaseTarget);
+        // 答对后到下一题之间的 1.5 秒里不再接受输入，防止重复计分/叠加计时器
+        if (this.answered) {
+            return;
+        }
 
+        const mode = this.state.currentMode;
+        const isUppercaseMode = mode === 'letters' ||
+                               (mode === 'shapeMismatch' && this.state.isUppercaseTarget);
         const isLetter = /^[a-zA-Z]$/.test(input);
-
+        const isDigit = /^[0-9]$/.test(input);
         // 检查是否真的输入了大写字母（Shift 或 Caps Lock）
         const isActuallyUppercase = input >= 'A' && input <= 'Z';
-        const hasShiftOrCapsLock = e.shiftKey || this.capsLockOn;
 
-        if (isUppercaseMode && !hasShiftOrCapsLock && isLetter) {
+        // 只把当前模式相关的字符当作答案；空格、标点等探索性按键不计错
+        if (mode === 'numbers') {
+            if (!isDigit) return;
+        } else if (mode === 'mixed') {
+            if (!isLetter && !isDigit) return;
+        } else if (!isLetter) {
+            // letters / lowercase / shapeMismatch
+            return;
+        }
+
+        // 大写目标必须真的产出大写字符；CapsLock+Shift 产出的是小写，不能只看修饰键
+        if (isUppercaseMode && !isActuallyUppercase) {
             if (this.state.soundEnabled) {
                 this.audio.initAudioContext();
                 this.audio.playErrorSound();
@@ -1744,24 +1843,38 @@ class Game {
             return;
         }
 
-        const isLowercaseMode = this.state.currentMode === 'lowercase' ||
-                               (this.state.currentMode === 'shapeMismatch' && !this.state.isUppercaseTarget);
+        const targetChar = this.state.currentCharacter;
 
-        if (isLowercaseMode && hasShiftOrCapsLock && isLetter && isActuallyUppercase) {
-            if (this.state.soundEnabled) {
-                this.audio.initAudioContext();
-                this.audio.playErrorSound();
-                this.speech.speak('小写字母不需要按Shift或大写锁定', 'zh-CN');
+        // 形状差异模式和大写模式都要求大小写完全一致
+        if (mode === 'shapeMismatch' || mode === 'letters') {
+            if (input === targetChar) {
+                this.handleCorrectAnswer();
+            } else {
+                this.handleIncorrectAnswer(input);
             }
             return;
         }
 
-        const expected = this.state.currentCharacter.toLowerCase();
-
-        if (input.toLowerCase() === expected) {
-            this.handleCorrectAnswer();
+        // 小写模式：大小写都接受（避免 CapsLock 一开就卡死），但错大小写不计入掌握度
+        const wrongCaseInLowercase = mode === 'lowercase' && isActuallyUppercase;
+        if (input.toLowerCase() === targetChar.toLowerCase()) {
+            const showReminder = wrongCaseInLowercase && !this.lowercaseReminderShown;
+            if (showReminder) {
+                this.lowercaseReminderShown = true;
+            }
+            this.handleCorrectAnswer(
+                showReminder ? (this.capsLockOn ? 'capslock' : 'shift') : null,
+                !wrongCaseInLowercase
+            );
         } else {
-            this.handleIncorrectAnswer(input);
+            // 答错时也顺带指出修饰键问题，但不改变判题结果
+            const caseHint = wrongCaseInLowercase && !this.lowercaseReminderShown
+                ? (this.capsLockOn ? 'capslock' : 'shift')
+                : null;
+            if (caseHint) {
+                this.lowercaseReminderShown = true;
+            }
+            this.handleIncorrectAnswer(input, caseHint);
         }
     }
 
@@ -1775,6 +1888,11 @@ class Game {
 
         if (indicator) {
             indicator.classList.toggle('active', this.shiftPressed);
+        }
+
+        // Shift 松开后算新的“修饰键 episode”，下次再按可以再次提醒
+        if (!this.shiftPressed && !this.capsLockOn) {
+            this.lowercaseReminderShown = false;
         }
 
         this.updateKeyboardLetters();
@@ -1794,14 +1912,15 @@ class Game {
 
         this.updateKeyboardLetters();
 
-        if (this.capsLockOn && this.state.soundEnabled) {
-            this.audio.initAudioContext();
-            this.audio.playSuccessSound();
+        // 不在这里放成功音效：CapsLock 开着正是小写模式要避免的状态
+        if (!this.capsLockOn && !this.shiftPressed) {
+            this.lowercaseReminderShown = false;
         }
     }
 
     updateKeyboardLetters() {
-        const shouldShowUppercase = this.shiftPressed || this.capsLockOn;
+        // CapsLock 与 Shift 同时开启时实际产出小写（XOR），键帽也要跟着显示小写
+        const shouldShowUppercase = this.shiftPressed !== this.capsLockOn;
         const letterKeys = document.querySelectorAll('.mac-key[data-key], .key[data-key]');
 
         letterKeys.forEach(key => {
@@ -1811,7 +1930,7 @@ class Game {
                 if (!key.getAttribute('data-original-key')) {
                     key.setAttribute('data-original-key', keyChar);
                 }
-                key.textContent = shouldShowUppercase ? originalChar.toUpperCase() : originalChar.toUpperCase();
+                key.textContent = shouldShowUppercase ? originalChar.toUpperCase() : originalChar.toLowerCase();
 
                 if (shouldShowUppercase) {
                     key.classList.add('uppercase-active');
@@ -1875,9 +1994,14 @@ class Game {
         return `${this.state.currentMode}:${this.state.currentCharacter}`;
     }
 
-    handleCorrectAnswer() {
+    handleCorrectAnswer(reminderCause = null, countForMastery = true) {
+        this.answered = true;
+        // 上一次答错排队的“重读”不能在新一轮里突然出声
+        clearTimeout(this.incorrectSpeakTimer);
+        this.incorrectSpeakTimer = null;
         this.state.incrementScore();
-        this.mastery.record(this.masteryKey(), true);
+        // 小写模式下误按 Shift/CapsLock 仍算答对（避免卡死），但不能算“掌握小写”
+        this.mastery.record(this.masteryKey(), countForMastery);
 
         this.showKeyPressFeedback(this.state.currentCharacter, true);
 
@@ -1895,8 +2019,23 @@ class Game {
             '完美! ✨',
             '继续加油! 🚀'
         ];
-        const message = messages[Math.floor(Math.random() * messages.length)];
+        let message;
+        let spokenReminder = '';
+        if (reminderCause === 'capslock') {
+            message = '答对了! 大写锁定开着，按 Caps Lock 关掉就能打小写哦 💡';
+            spokenReminder = '答对了。大写锁定开着，按 Caps Lock 关掉就能打小写哦';
+        } else if (reminderCause === 'shift') {
+            message = '答对了! 小写字母不用按 Shift 哦 💡';
+            spokenReminder = '答对了。小写字母不用按 Shift 哦';
+        } else {
+            message = messages[Math.floor(Math.random() * messages.length)];
+        }
         this.ui.showFeedback(true, message);
+
+        // 不识字的孩子也要能听到提醒；每个 episode 只提醒一次，避免盖住后面的表扬
+        if (spokenReminder && this.state.soundEnabled) {
+            this.speech.speak(spokenReminder, 'zh-CN', true);
+        }
 
         // 视觉效果
         this.ui.triggerSuccessEffect();
@@ -1927,13 +2066,15 @@ class Game {
             }
         }
 
-        // 下一题
-        setTimeout(() => {
+        // 下一题（带提醒时多留一点时间把话说完）
+        clearTimeout(this.nextCharacterTimer);
+        this.nextCharacterTimer = setTimeout(() => {
+            this.nextCharacterTimer = null;
             this.nextCharacter();
-        }, 1500);
+        }, reminderCause ? 2600 : 1500);
     }
 
-    handleIncorrectAnswer(input) {
+    handleIncorrectAnswer(input, caseHint = null) {
         this.state.resetStreak();
         this.mastery.record(this.masteryKey(), false);
         this.ui.setRainbowMode(false);
@@ -1952,15 +2093,33 @@ class Game {
             `加油!正确答案是 ${this.state.currentCharacter} 💪`,
             `没关系,再来一次! 😊`
         ];
-        const message = messages[Math.floor(Math.random() * messages.length)];
+        let message = messages[Math.floor(Math.random() * messages.length)];
+        let spokenHint = '';
+        if (caseHint === 'capslock') {
+            message += ' 大写锁定开着哦';
+            spokenHint = '大写锁定开着哦';
+        } else if (caseHint === 'shift') {
+            message += ' 小写不用按 Shift 哦';
+            spokenHint = '小写不用按 Shift 哦';
+        }
         this.ui.showFeedback(false, message);
 
         // 更新统计
         this.ui.updateStats(this.state);
 
-        // 重新朗读
-        setTimeout(() => {
-            this.speakCurrentCharacter();
+        // 重新朗读；有修饰键提示时先播提示，再读字符，避免被 speakCharacter 的 cancel 吞掉
+        clearTimeout(this.incorrectSpeakTimer);
+        this.incorrectSpeakTimer = setTimeout(() => {
+            this.incorrectSpeakTimer = null;
+            if (spokenHint && this.state.soundEnabled) {
+                this.speech.speak(spokenHint, 'zh-CN', true);
+                this.incorrectSpeakTimer = setTimeout(() => {
+                    this.incorrectSpeakTimer = null;
+                    this.speakCurrentCharacter();
+                }, 2000);
+            } else {
+                this.speakCurrentCharacter();
+            }
         }, 1000);
     }
 
